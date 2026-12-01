@@ -118,30 +118,144 @@ function buildAlignedSpaces(targetWidth, textarea) {
 }
 
 // 特殊按鍵換行：繼承目前游標所在行「從行首到游標位置」的視覺字元距離
-function attachCursorOffsetNewline(textarea) {
+function attachTreeNoteEditor(textarea) {
+  const indentUnit = '│  '; // 每一層縮排單位（含垂直引導線與空白）
+  const indentBlank = '   '; // 沒有垂直線時的同寬空白（與 indentUnit 等寬）
+
+  function parseLine(line) {
+    // 匹配前導的 (│   或空白)、分支符號(├─ 或 └─)、以及剩餘文字
+    const match = line.match(/^((?:│\s*|\s{3})*)(├─\s*|└─\s*)?(.*)$/);
+    const rawPrefix = match[1] || '';
+    const branch = match[2] ? match[2].trim() : '';
+    const content = match[3] || '';
+
+    // 依前導寬度換算層級（0 代表無縮排的標題/大門）
+    const level = branch
+      ? Math.max(1, Math.round(rawPrefix.length / 3) + 1)
+      : Math.round(rawPrefix.length / 3);
+
+    return { rawPrefix, branch, content, level };
+  }
+
+  function rebuildLines(lines) {
+    // 先把每一行拆成 { level, hasBranch, content }
+    const nodes = lines.map((line) => {
+      if (!line.trim()) return { empty: true, raw: line };
+      const p = parseLine(line);
+      // 若原本有分支符號，level 至少為 1；若原本無分支且有縮排，視為子層純文字或大項
+      const hasBranch = Boolean(p.branch);
+      const effectiveLevel = hasBranch ? Math.max(1, p.level) : p.level;
+      return {
+        empty: false,
+        hasBranch,
+        level: effectiveLevel,
+        content: p.content,
+        raw: line
+      };
+    });
+
+    return nodes.map((node, idx) => {
+      if (node.empty) return node.raw;
+      if (!node.hasBranch) {
+        // 沒有分支符號的行（如 1F、2F、3樓、實木），保持原樣或純空白縮排
+        return node.raw;
+      }
+
+      // 判斷目前這個分支節點，後面是否還有「同層級」的兄弟節點
+      let hasNextSibling = false;
+      for (let i = idx + 1; i < nodes.length; i++) {
+        if (nodes[i].empty) continue;
+        // 遇到層級更淺的行（例如回到樓層或上一層），代表這個層級區塊結束
+        if (nodes[i].level < node.level) {
+          break;
+        }
+        if (nodes[i].level === node.level && nodes[i].hasBranch) {
+          hasNextSibling = true;
+          break;
+        }
+      }
+
+      const branchSymbol = hasNextSibling ? '├─ ' : '└─ ';
+
+      // 組裝前導線：第 1 層分支沒有前導縮排；第 2 層以上需看上一層是否還有後續兄弟節點決定要不要畫 │
+      let prefix = '';
+      for (let l = 1; l < node.level; l++) {
+        let parentHasMore = false;
+        for (let j = idx + 1; j < nodes.length; j++) {
+          if (nodes[j].empty) continue;
+          if (nodes[j].level < l) break;
+          if (nodes[j].level === l && nodes[j].hasBranch) {
+            parentHasMore = true;
+            break;
+          }
+        }
+        prefix += parentHasMore ? indentUnit : indentBlank;
+      }
+
+      return `${prefix}${branchSymbol}${node.content}`;
+    });
+  }
+
   textarea.addEventListener('keydown', (e) => {
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const value = textarea.value;
+    const lines = value.split('\n');
+
+    const currentLineIdx = value.slice(0, start).split('\n').length - 1;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const currentParsed = parseLine(lines[currentLineIdx]);
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+
+      const currentLevel = currentParsed.branch
+        ? Math.max(1, currentParsed.level)
+        : currentParsed.level;
+
+      if (!e.shiftKey) {
+        // 往內縮一層並轉為分支節點
+        const nextLevel = currentParsed.branch ? currentLevel + 1 : Math.max(1, currentLevel + 1);
+        const pad = '   '.repeat(Math.max(0, nextLevel - 1));
+        lines[currentLineIdx] = `${pad}└─ ${currentParsed.content}`;
+      } else {
+        // 往外退一層
+        if (currentParsed.branch && currentLevel > 1) {
+          const prevLevel = currentLevel - 1;
+          const pad = '   '.repeat(Math.max(0, prevLevel - 1));
+          lines[currentLineIdx] = `${pad}└─ ${currentParsed.content}`;
+        } else if (currentParsed.branch && currentLevel === 1) {
+          // 退到最外層時移除符號，變回一般行（例如 實木）
+          lines[currentLineIdx] = currentParsed.content;
+        }
+      }
+
+      const updatedLines = rebuildLines(lines);
+      const newValue = updatedLines.join('\n');
+      const diff = newValue.length - value.length;
+
+      textarea.value = newValue;
+      textarea.selectionStart = textarea.selectionEnd = Math.max(lineStart, start + diff);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+
     if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault();
 
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const value = textarea.value;
+      const beforeCursor = value.slice(0, start);
+      const afterCursor = value.slice(end);
+      const currentLevel = currentParsed.branch ? Math.max(1, currentParsed.level) : 0;
+      const pad = currentLevel > 0 ? '   '.repeat(currentLevel - 1) : '';
+      const nextPrefix = currentParsed.branch ? `${pad}└─ ` : '';
 
-      // 找出游標所在行起點，並取得「行首到游標位置」的字串
-      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-      const textBeforeCursorInLine = value.slice(lineStart, start);
+      const combinedLines = `${beforeCursor}\n${nextPrefix}${afterCursor}`.split('\n');
+      const updatedLines = rebuildLines(combinedLines);
+      const newValue = updatedLines.join('\n');
 
-      // 量測上一行該段文字的實際寬度，並換算成對應的空白距離
-      const targetWidth = getTextPixelWidth(textBeforeCursorInLine, textarea);
-      const padding = buildAlignedSpaces(targetWidth, textarea);
-      const insertText = '\n' + padding;
-
-      textarea.value = value.slice(0, start) + insertText + value.slice(end);
-
-      // 將游標移到新行空白之後
-      const nextCursorPos = start + insertText.length;
-      textarea.selectionStart = textarea.selectionEnd = nextCursorPos;
-
+      textarea.value = newValue;
+      const prevLen = updatedLines.slice(0, currentLineIdx + 1).join('\n').length + 1;
+      textarea.selectionStart = textarea.selectionEnd = prevLen + nextPrefix.length;
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     }
   });
@@ -270,7 +384,7 @@ async function loadMenuCoordinates(config, menuKey, contentContainer, t) {
               const statusDiv = buildingCard.querySelector(".save-status");
 
               // 綁定特殊按鍵換行繼承游標字元距離
-              attachCursorOffsetNewline(textarea);
+              attachTreeNoteEditor(textarea);
 
               // 讀取筆記
               const { data: noteData } = await supabase
