@@ -5,11 +5,21 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// 1. 取得當前語系（改用 let，切換語系時才能更新）
+let currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
+let mapTableName = currentLang === 'zh-CN' ? "地图" : "地圖";
+let notesTableName = "建築備註";
+
+function updateTableNames(lang) {
+  mapTableName = lang === 'zh-CN' ? "地图" : "地圖";
+  notesTableName = "建築備註";
+}
+
 // 多語系字典（包含繁中、簡中與動態城鎮名稱對照）
 const translations = {
   'zh-TW': {
     pageTitle: "多區域地圖記錄系統",
-    navBrand: "🗺️ 遊戲任務與高樓系統",
+    navBrand: "🗺️ 遊戲高樓系統",
     navIndex: "主頁與地圖",
     navBuilding: "高樓資訊頁",
     mainHeading: "遊戲世界區域記錄系統",
@@ -40,7 +50,7 @@ const translations = {
   },
   'zh-CN': {
     pageTitle: "多区域地图记录系统",
-    navBrand: "🗺️ 游戏任务与高楼系统",
+    navBrand: "🗺️ 游戏高楼系统",
     navIndex: "主页与地图",
     navBuilding: "高楼信息页",
     mainHeading: "游戏世界区域记录系统",
@@ -73,6 +83,9 @@ const translations = {
 
 // 全域語言切換函式
 window.switchLanguage = function(lang) {
+  currentLang = lang;
+  updateTableNames(lang);
+
   localStorage.setItem('selectedLang', lang);
   document.documentElement.setAttribute('lang', lang);
 
@@ -94,9 +107,30 @@ const menuConfigs = [
   { name: "灰木鎮", startRow: 24, endRow: 24, startCol: 4, endCol: 6 },
   { name: "丹茨維爾鎮", startRow: 24, endRow: 24, startCol: 7, endCol: 12 },
   { name: "南摩赫斯特", startRow: 24, endRow: 24, startCol: 13, endCol: 15 },
-  { name: "勒威伯里", startRow: 25, endRow: 27, startCol: 4, endCol: 6 },
-  { name: "阿奇布魯克", startRow: 25, endRow: 27, startCol: 7, endCol: 12 },
-  { name: "狼堡", startRow: 25, endRow: 27, startCol: 13, endCol: 15 }
+  {
+    name: "勒威伯里",
+    startRow: 25,
+    endRow: 27,
+    startCol: 4,
+    endCol: 6,
+    raid: { "zh-TW": "科默父子公司", "zh-CN": "科默父子公司" } // 若簡中不同，直接改這裡
+  },
+  {
+    name: "阿奇布魯克",
+    startRow: 25,
+    endRow: 27,
+    startCol: 7,
+    endCol: 12,
+    raid: { "zh-TW": "妮絲宅邸", "zh-CN": "妮丝宅邸" }
+  },
+  {
+    name: "狼堡",
+    startRow: 25,
+    endRow: 27,
+    startCol: 13,
+    endCol: 15,
+    raid: { "zh-TW": "賽克羅姆實驗室", "zh-CN": "赛克罗姆实验室" }
+  }
 ];
 
 const measureCanvas = document.createElement('canvas');
@@ -262,7 +296,6 @@ function attachTreeNoteEditor(textarea) {
 }
 
 async function initAllMenus() {
-  const currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
   const t = translations[currentLang] || translations['zh-TW'];
 
   const root = document.getElementById("menus-root");
@@ -303,18 +336,59 @@ async function initAllMenus() {
 async function loadMenuCoordinates(config, menuKey, contentContainer, t) {
   contentContainer.innerHTML = "";
 
-  // 1. 取得當前語系
-  const currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
+  if (config.raid) {
+  const isObj = typeof config.raid === "object";
+  const twName = isObj ? config.raid["zh-TW"] : config.raid;
+  const displayRaidName = isObj
+    ? (config.raid[currentLang] || config.raid["zh-TW"] || config.raid["zh-CN"])
+    : config.raid;
 
-  // 2. 根據不同語系動態決定 Supabase 資料表名稱
-  let mapTableName = "地圖";       // 繁體中文預設
-  let notesTableName = "建築備註"; // 繁體中文備註表
+  // 用固定的 twName 當作 ID 的一部分，切換繁簡中時備註不會分家
+  const noteDocId = `${menuKey}_raid_${twName}`;
 
-  if (currentLang === 'zh-CN') {
-    mapTableName = "地图";       // 簡體中文地圖表名稱
-    notesTableName = "建築備註"; // 簡體中文備註表名稱
-  }
+  const raidBox = document.createElement("div");
+  raidBox.className = "zone-section";
+  raidBox.innerHTML = `
+    <div class="zone-title">⚔️ Raid Building</div>
+    <div class="building-card">
+      <div class="building-header">
+        <span class="building-title">🏢 ${displayRaidName}</span>
+        <span class="building-type-badge" style="background:#7c2d12;color:#fdba74;">Raid</span>
+      </div>
+      <div class="notes-group">
+        <label>${t.notesLabel}</label>
+        <textarea class="notes-input" placeholder="${t.notesPlaceholder}"></textarea>
+        <div class="save-status"></div>
+      </div>
+    </div>
+  `;
 
+  const textarea = raidBox.querySelector(".notes-input");
+  const statusDiv = raidBox.querySelector(".save-status");
+  attachTreeNoteEditor(textarea);
+
+  // 讀取筆記
+  supabase.from(notesTableName).select("備註").eq("ID", noteDocId).maybeSingle()
+    .then(({ data }) => { if (data) textarea.value = data.備註 || ""; });
+
+  // 離開自動儲存
+  textarea.addEventListener("blur", async () => {
+    statusDiv.textContent = t.saving;
+    const { error } = await supabase.from(notesTableName).upsert({
+      ID: noteDocId,
+      菜單: menuKey,
+      座標: "RAID",
+      建築: displayRaidName,
+      類型: "Raid",
+      備註: textarea.value,
+      上傳時間: new Date().toISOString()
+    });
+    statusDiv.textContent = error ? t.saveFail : t.saveSuccess;
+    if (!error) setTimeout(() => { statusDiv.textContent = ""; }, 2000);
+  });
+
+  contentContainer.appendChild(raidBox);
+}
   for (let row = config.startRow; row <= config.endRow; row++) {
     for (let col = config.startCol; col <= config.endCol; col++) {
       const zoneId = `${row}_${col}`;
