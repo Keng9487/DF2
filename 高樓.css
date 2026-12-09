@@ -27,6 +27,9 @@ h1 {
 }
 
 .main-header {
+  position: sticky;
+  top: 60px; /* 若最上方有固定/黏性 Header，設為約 Header 高度（例如 56px~64px）；若無則設 0 */
+  z-index: 50; /* 低於最上方 Header（假設為 100），高於卡片內容 */
   background: #374151;
   color: #f3f4f6;
   padding: 16px 20px;
