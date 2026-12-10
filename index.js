@@ -173,11 +173,12 @@ let questSelectedCoordMap = new Map();
 let currentSortColumn = null;
 let isAscending = true;
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   const savedLang = localStorage.getItem('selectedLang') || 'zh-TW';
   const selectEl = document.getElementById('langSelect');
   if (selectEl) selectEl.value = savedLang;
-  window.switchLanguage(savedLang);
+  await window.switchLanguage(savedLang);
+  await initApp(); // 啟動 Supabase 即時訂閱
 });
 
 async function initApp() {
@@ -445,12 +446,7 @@ window.focusQuestOnMap = function(questId, buildingName, cityName) {
 window.updateQuestStatusInSupabase = async function(id, newStatus) {
   const parsedId = !isNaN(id) ? Number(id) : id;
   const currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
-  let questTableName = "任務";
-  if (currentLang === 'EN') questTableName = "tasks_en";
-  else if (currentLang === 'zh-CN') questTableName = "任务";
-  console.log('準備更新:', { questTableName, rawId: id, parsedId, newStatus });
-
-
+  const questTableName = currentLang === 'zh-CN' ? "任务" : "任務";
   const { data, error } = await supabase
     .from(questTableName)
     .update({ 狀態: newStatus })

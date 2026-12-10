@@ -1,7 +1,6 @@
-// login.js
 document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('login-form');
-  
+
   if (!loginForm) {
     console.error("❌ 找不到 id='login-form' 的表單！");
     return;
@@ -26,6 +25,15 @@ document.addEventListener('DOMContentLoaded', () => {
       messageEl.style.color = '#fc8181';
       messageEl.textContent = '登入失敗: ' + error.message;
     } else {
+      const displayName = data.user?.user_metadata?.display_name || '已登入';
+
+      if (typeof window.setSharedLoginSession === 'function') {
+        window.setSharedLoginSession({
+          id: data.user?.id,
+          displayName: displayName
+        });
+      }
+
       messageEl.style.color = '#68d391';
       messageEl.textContent = '登入成功！正在跳轉回主頁...';
       setTimeout(() => {
