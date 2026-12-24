@@ -38,10 +38,10 @@
 
   <header style="display: flex; justify-content: space-between; align-items: center; background: #1a202c; padding: 10px 20px; color: white;">
     <div style="display: flex; align-items: center; gap: 15px;">
-      <span id="user-name-display" style="font-size: 14px; color: #cbd5e0;" data-i18n="notLoggedIn">未登入</span>
       <div id="auth-buttons-container">
         <a href="登入.html" data-i18n="loginBtn" style="padding: 6px 12px; background: #3182ce; color: white; text-decoration: none; border-radius: 4px; margin-right: 5px;">登入</a>
         <a href="註冊.html" data-i18n="registerBtn" style="padding: 6px 12px; background: #38a169; color: white; text-decoration: none; border-radius: 4px;">註冊</a>
+        <button id="logoutBtn" type="button" hidden style="padding: 6px 12px; background: #4b5563; color: white; border: none; border-radius: 4px; cursor: pointer;">登出</button>
       </div>
     </div>
     <h1 style="margin: 0; font-size: 18px;" data-i18n="headerTitle">Dead Frontier 2 互動地圖</h1>
@@ -51,7 +51,7 @@
     <div class="panel-box">
       <div class="panel-title" data-i18n="hudPanelTitle">📜 Mission HUD Table</div>
       <div class="controls-row">
-        <input type="text" id="search" class="search-box" data-i18n-placeholder="searchPlaceholder" placeholder="🔍 搜尋建築、城市、任務類型或備註..." oninput="filterQuests()">
+        <input type="text" id="search" class="search-box" data-i18n-placeholder="searchPlaceholder" placeholder="🔍 搜尋建築、城市、任務類型或備註..." oninput="onSearchInput()">
         <div class="filters-group">
           <!-- 城市複選下拉選單 -->
           <div class="filter-item" style="position: relative;">
@@ -103,7 +103,11 @@
 
             <!-- 👁️ 顯示中任務控制 -->
             <div class="filter-item" style="display: flex; align-items: center; gap: 5px;">
-              <label for="picker-show" style="font-size: 13px; color: #cbd5e0;" data-i18n="visShowLabel">👁️ 顯示中:</label>
+              <label for="toggle-show-vis" style="font-size: 13px; color: #cbd5e0;" data-i18n="visShowLabel">👁️ 顯示中:</label>
+              <select id="toggle-show-vis" onchange="updateMapHighlights()" style="background: #1f2937; color: #fff; border: 1px solid #4b5563; padding: 4px; border-radius: 4px; font-size: 12px;">
+                <option value="show" selected data-i18n="optShow">顯示</option>
+                <option value="hide" data-i18n="optHide">隱藏</option>
+              </select>
               <input type="color" id="picker-show" value="#3b82f6" title="選擇顯示中任務方塊顏色" style="cursor: pointer; border: none; background: none; width: 26px; height: 26px; padding: 0; vertical-align: middle;">
             </div>
 
@@ -132,18 +136,18 @@
         <table class="hud-table" id="missionTable">
           <thead>
             <tr style="border-bottom: 2px solid #374151; text-align: left; color: #9ca3af;">
-              <th class="sortable" data-sort="建築" onclick="window.sortTable('building')" style="padding: 10px; cursor: pointer; user-select: none;">
+              <th class="sortable" data-sort="building" onclick="window.sortTable('building')" style="padding: 10px; cursor: pointer; user-select: none;">
                 <span data-i18n="thBuilding">任務建築</span> <span class="sort-icon">↕️</span>
               </th>
-              <th class="sortable" data-sort="城市" onclick="window.sortTable('city')" style="padding: 10px; cursor: pointer; user-select: none;">
+              <th class="sortable" data-sort="city" onclick="window.sortTable('city')" style="padding: 10px; cursor: pointer; user-select: none;">
                 <span data-i18n="thCity">任務城市</span> <span class="sort-icon">↕️</span>
               </th>
-              <th class="sortable" data-sort="類型" onclick="window.sortTable('task_type')" style="padding: 10px; cursor: pointer; user-select: none;">
+              <th class="sortable" data-sort="task_type" onclick="window.sortTable('task_type')" style="padding: 10px; cursor: pointer; user-select: none;">
                 <span data-i18n="thType">任務類型</span> <span class="sort-icon">↕️</span>
               </th>
               <th style="padding: 10px;" data-i18n="thNotes">備註</th>
               <th style="padding: 10px;" data-i18n="thEdit">編輯</th>
-              <th class="sortable" data-sort="狀態" onclick="window.sortTable('status')" style="padding: 10px; cursor: pointer; user-select: none;">
+              <th class="sortable" data-sort="status" onclick="window.sortTable('status')" style="padding: 10px; cursor: pointer; user-select: none;">
                 <span data-i18n="thStatus">狀態</span> <span class="sort-icon">↕️</span>
               </th>
             </tr>
@@ -155,6 +159,7 @@
           </tbody>
         </table>
       </div>
+      <div id="pagination" class="pagination" aria-label="任務列表分頁"></div>
     </div>
 
     <div class="panel-box map-section">
@@ -171,8 +176,7 @@
   </div>
 
   <script type="module" src="index.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-client.js"></script>
+  <!-- 只用 index.js 內的單一 Supabase client（module import）。已移除重複的 UMD script 與 supabase-client.js，避免建出兩個 client、重複訂閱 Realtime。session-guard.js 請改用 window.supabase。 -->
   <script src="session-guard.js"></script>
 </body>
 </html>

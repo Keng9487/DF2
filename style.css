@@ -319,12 +319,12 @@ input[type="color"]::-webkit-color-swatch {
 
 .map-wrapper {
   position: relative;
-  width: 960px;
-  height: 576px;
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 960 / 576;
   margin: 0 auto;
   border: 1px solid #555;
   overflow: hidden;
-  max-width: 100%;
   border-radius: 2px;
   background-image: url('./map.jpg');
   background-size: 100% 100%;
@@ -337,8 +337,8 @@ input[type="color"]::-webkit-color-swatch {
   position: absolute;
   top: 0;
   left: 0;
-  width: 960px;
-  height: 576px;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 10;
 }
@@ -347,17 +347,11 @@ input[type="color"]::-webkit-color-swatch {
   border-collapse: collapse;
   user-select: none;
   table-layout: fixed;
-  width: 960px;
-  height: 576px;
+  width: 100%;
+  height: 100%;
 }
 
 .map-table td {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  max-width: 32px;
-  min-height: 32px;
-  max-height: 32px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background-color: rgba(0, 0, 0, 0.1); 
   text-align: center;
@@ -491,4 +485,24 @@ input[type="color"]::-webkit-color-swatch {
   background-color: #1e3a8a;
   color: #93c5fd;
   font-weight: 500;
+}
+
+/* ---- 修復後新增：分頁、RWD、無障礙 ---- */
+.pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 4px 0; font-size: 13px; color: #9ca3af; }
+.pagination button { background: #21262d; color: #e5e7eb; border: 1px solid #30363d; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.pagination button:hover:not(:disabled) { background: #30363d; }
+.quest-building { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+@media (max-width: 1200px) { .main-layout { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  body { padding: 12px; }
+  .navbar { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
+  .nav-links { flex-wrap: wrap; }
+  header { flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 16px; order: -1; width: 100%; }
+  .hud-table { font-size: 12px; }
+  .hud-table th:nth-child(4), .hud-table td:nth-child(4) { width: auto; max-width: none; }
+  .controls-row { padding: 10px; }
+  .table-responsive { max-height: 60vh; }
 }
