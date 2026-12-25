@@ -1,8 +1,6 @@
 name: 更新任務資料
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "5 * * * *"   # 每小時第 5 分
 
 jobs:
   update:
