@@ -4,7 +4,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // 真正的權限必須靠 Supabase RLS 擋：匿名只能讀，登入者才能改自己負責的任務狀態。
 // 建議在 Supabase SQL Editor 執行隨附的 rls-policies.sql（見下方檔案說明）。
 const supabaseUrl = 'https://yasnbvmngdxkukuxvafc.supabase.co';
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlhc25idm1uZ2R4a3VrdXh2YWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4Mjc0MzUsImV4cCI6MjEwMjQwMzQzNX0.ht7XqIdRczGIdVE-oljEplFLEOHyxb7zZSI_pnDDP4w';
+const supabaseKey = 'ey-from-env-or-config'; // 請從環境變數或安全配置讀取，避免硬編碼在前端
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
     storage: window.localStorage,
