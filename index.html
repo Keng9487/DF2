@@ -176,7 +176,5 @@
   </div>
 
   <script type="module" src="index.js"></script>
-  <!-- 只用 index.js 內的單一 Supabase client（module import）。已移除重複的 UMD script 與 supabase-client.js，避免建出兩個 client、重複訂閱 Realtime。session-guard.js 請改用 window.supabase。 -->
-  <script src="session-guard.js"></script>
 </body>
 </html>

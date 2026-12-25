@@ -6,8 +6,7 @@
   <title>編輯與新增路線備註 - Dead Frontier 2 地圖系統</title>
   <link rel="stylesheet" href="edit.css">
 </head>
-<body class="page-center-layout">
-
+<body data-require-login>
   <div class="form-card">
     <!-- 動態 Header -->
     <h2 id="task-header" class="form-title">載入任務資訊中...</h2>
@@ -51,6 +50,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js"></script>
   <script src="edit.js"></script>
-  <script src="session-guard.js"></script>
+  <script type="module" src="auth.js"></script>
 </body>
 </html>

@@ -1,21 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-
-// 安全提醒：這是 anon key（前端本來就會公開），絕對不要放 service_role key。
-// 真正的權限必須靠 Supabase RLS 擋：匿名只能讀，登入者才能改自己負責的任務狀態。
-// 建議在 Supabase SQL Editor 執行隨附的 rls-policies.sql（見下方檔案說明）。
-const supabaseUrl = 'https://yasnbvmngdxkukuxvafc.supabase.co';
-const supabaseKey = 'ey-from-env-or-config'; // 請從環境變數或安全配置讀取，避免硬編碼在前端
-export const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: {
-    storage: window.localStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true
-  }
-})
-// 單一 client：供 session-guard.js 等舊腳本共用，避免再建第二個 client
-window.supabase = supabase;
-
+import { supabase } from './auth.js';
 // 單一資料表原則：資料庫只存一份繁中原始資料（任務／地圖表），
 // 前端切換譯本時只換這裡的字典與 translations，不換表、不重新抓資料。
 // localizationMap 已對齊 rows.csv 的 15 個城市 + 15 種任務類型，新增譯本時只加一個 key 即可。
@@ -102,9 +85,9 @@ const translations = {
 // 城市與任務類型簡體/英文對照表
 const localizationMap = {
   'zh-CN': {
-    "拉文沃爾高地": "拉文沃尔高地", "阿班達爾公園": "阿班达尔公园", "木上村": "木上村",
-    "灰木鎮": "灰木镇", "勒威伯里": "勒威伯里", "達爾博": "达尔博",
-    "庫珀鎮": "库珀镇", "豐弓鎮狩獵區": "丰弓镇狩猎区", "丹茨維爾鎮": "丹茨维尔镇",
+    "拉文沃爾高地": "拉文沃高地", "阿班達爾公園": "阿班达尔公园", "木上村": "木上村",
+    "灰木鎮": "灰木镇", "勒威伯里": "勒維尔伯里", "達爾博": "达尔博",
+    "庫珀鎮": "库珀镇", "豐弓鎮狩獵區": "利奇波狩猎区", "丹茨維爾鎮": "顿茨维尔镇",
     "阿奇布魯克": "阿奇布鲁克", "西莫代爾": "西莫代尔", "黎明丘": "黎明丘",
     "哈弗布魯克": "哈弗布鲁克", "南摩赫斯特": "南摩赫斯特", "狼堡": "狼堡",
     "人類遺骸": "人类遗骸", "尋找物品": "寻找物品", "給東西": "给东西",
@@ -882,23 +865,3 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('nav-building')?.classList.add('active');
   }
 });
-
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-  logoutBtn.addEventListener('click', async () => {
-    // 有 session-guard 時走它登出：會清掉跨分頁的共用登入旗標、登出 Supabase、再回登入頁。
-    // 沒有 guard（或 guard 還沒載好）才走原本的直接登出，避免兩邊搶著改同一個按鈕。
-    if (typeof window.logoutSharedSession === 'function') {
-      await window.logoutSharedSession();
-      return;
-    }
-    const { error } = await supabase.auth.signOut();
-    if (!error) {
-      updateAuthUI(null);
-      window.location.href = '登入.html';
-    } else {
-      console.error('❌ 登出失敗:', error.message);
-      alert('登出失敗：' + error.message);
-    }
-  });
-}

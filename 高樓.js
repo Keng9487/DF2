@@ -1,19 +1,8 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+import { supabase } from './auth.js';
 
-const SUPABASE_URL = "https://yasnbvmngdxkukuxvafc.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlhc25idm1uZ2R4a3VrdXh2YWZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4Mjc0MzUsImV4cCI6MjEwMjQwMzQzNX0.ht7XqIdRczGIdVE-oljEplFLEOHyxb7zZSI_pnDDP4w";
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// 1. 取得當前語系（改用 let，切換語系時才能更新）
 let currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
-let mapTableName = currentLang === 'zh-CN' ? "地图" : "地圖";
-let notesTableName = "建築備註";
-
-function updateTableNames(lang) {
-  mapTableName = lang === 'zh-CN' ? "地图" : "地圖";
-  notesTableName = "建築備註";
-}
+const mapTableName = "地圖";
+const notesTableName = "建築備註";
 
 // 多語系字典（包含繁中、簡中與動態城鎮名稱對照）
 const translations = {
