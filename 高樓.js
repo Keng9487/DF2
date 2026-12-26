@@ -4,6 +4,11 @@ let currentLang = localStorage.getItem('selectedLang') || 'zh-TW';
 const mapTableName = "地圖";
 const notesTableName = "建築備註";
 
+// 單一資料表：只讀「地圖」+「建築備註」，切換語言不換表，只換字典
+// 之前 switchLanguage() 呼叫了 updateTableNames()，但檔案裡沒有定義它，
+// 所以一切換語言就報 ReferenceError。這裡補一個空函式保留相容。
+function updateTableNames(lang) {}
+
 // 多語系字典（包含繁中、簡中與動態城鎮名稱對照）
 const translations = {
   'zh-TW': {
@@ -55,7 +60,7 @@ const translations = {
     readFail: "读取失败",
     towns: {
       "灰木鎮": "灰木镇",
-      "丹茨維爾鎮": "顿茨维尔镇",
+      "丹茨維爾鎮": "頓茨维尔镇",
       "南摩赫斯特": "南莫尔赫斯特",
       "勒威伯里": "勒維尔伯里",
       "阿奇布魯克": "阿奇布鲁克",
